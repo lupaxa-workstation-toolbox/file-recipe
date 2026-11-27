@@ -29,11 +29,7 @@ RESERVED_TEMPLATE_NAMES = frozenset(
     }
 )
 
-WINDOWS_RESERVED = frozenset(
-    {"CON", "PRN", "AUX", "NUL"}
-    | {f"COM{index}" for index in range(1, 10)}
-    | {f"LPT{index}" for index in range(1, 10)}
-)
+WINDOWS_RESERVED = frozenset({"CON", "PRN", "AUX", "NUL"} | {f"COM{index}" for index in range(1, 10)} | {f"LPT{index}" for index in range(1, 10)})
 
 OPERATION_CATALOGUE: tuple[tuple[str, str], ...] = (
     ("rename", "Change the file name in its current directory."),
@@ -190,8 +186,6 @@ class Plan:
             operations=operations,
             conflicts=[dict(item) for item in data.get("conflicts") or []],
             warnings=[str(item) for item in data.get("warnings") or []],
-            estimates={
-                str(key): int(value) for key, value in dict(data.get("estimates") or {}).items()
-            },
+            estimates={str(key): int(value) for key, value in dict(data.get("estimates") or {}).items()},
             settings=dict(data.get("settings") or {}),
         )

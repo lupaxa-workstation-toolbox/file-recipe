@@ -12,9 +12,7 @@ from lupaxa.file_recipe.errors import FileRecipeError
 _FORMATS = ("text", "json", "jsonl", "csv", "markdown", "html")
 
 
-def main(
-    argv: list[str] | None = None, stdin: TextIO | None = None, stdout: TextIO | None = None
-) -> int:
+def main(argv: list[str] | None = None, stdin: TextIO | None = None, stdout: TextIO | None = None) -> int:
     """Run one file-recipe command and return an exit code."""
     out = stdout or sys.stdout
     parser = build_parser()
@@ -56,18 +54,12 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--strict", action="store_true")
     common.add_argument("--workers", type=int)
     common.add_argument("--timeout", type=float)
-    common.add_argument(
-        "--order", choices=("path", "filename", "relative", "size", "mtime", "ctime")
-    )
-    common.add_argument(
-        "--detail", choices=("summary", "detailed", "conflicts", "warnings"), default="detailed"
-    )
+    common.add_argument("--order", choices=("path", "filename", "relative", "size", "mtime", "ctime"))
+    common.add_argument("--detail", choices=("summary", "detailed", "conflicts", "warnings"), default="detailed")
     common.add_argument("--plan")
     common.add_argument("--allow-destructive", action="store_true")
     common.add_argument("--on-error", choices=("stop", "continue", "rollback"))
-    parser = argparse.ArgumentParser(
-        prog="file-recipe", description="Plan and run filesystem recipes."
-    )
+    parser = argparse.ArgumentParser(prog="file-recipe", description="Plan and run filesystem recipes.")
     sub = parser.add_subparsers(dest="command")
     for name in COMMANDS:
         command = sub.add_parser(name, parents=[common], help=f"{name} files from a recipe")

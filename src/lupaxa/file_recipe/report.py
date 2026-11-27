@@ -25,12 +25,7 @@ def render_plan(plan: Plan, fmt: str, *, colour: bool = False) -> str:
         }
         lines = [json.dumps(summary, sort_keys=True)]
         for op in plan.operations:
-            lines.append(
-                json.dumps(
-                    {"schema_version": JSON_SCHEMA, "type": "operation", **op.to_dict()},
-                    sort_keys=True,
-                )
-            )
+            lines.append(json.dumps({"schema_version": JSON_SCHEMA, "type": "operation", **op.to_dict()}, sort_keys=True))
         return "\n".join(lines) + "\n"
     if fmt == "csv":
         return _csv(plan.operations)
@@ -59,18 +54,12 @@ def render_journal(journal: dict[str, Any], fmt: str) -> str:
             )
         ]
         for row in journal.get("operations") or []:
-            lines.append(
-                json.dumps(
-                    {"schema_version": JSON_SCHEMA, "type": "operation", **row}, sort_keys=True
-                )
-            )
+            lines.append(json.dumps({"schema_version": JSON_SCHEMA, "type": "operation", **row}, sort_keys=True))
         return "\n".join(lines) + "\n"
     if fmt == "csv":
         return _csv(journal.get("operations") or [])
     if fmt == "markdown":
-        return _markdown(
-            str(journal.get("recipe_name", "")), journal.get("operations") or [], [], []
-        )
+        return _markdown(str(journal.get("recipe_name", "")), journal.get("operations") or [], [], [])
     if fmt == "html":
         return _html(str(journal.get("recipe_name", "")), journal.get("operations") or [], [], [])
     lines = [
@@ -79,10 +68,7 @@ def render_journal(journal: dict[str, Any], fmt: str) -> str:
         f"Recipe: {journal.get('recipe_name', '')}",
     ]
     for row in journal.get("operations") or []:
-        lines.append(
-            f"{str(row.get('kind', '')).upper():10} {row.get('state', ''):12} "
-            f"{row.get('source') or '-'} -> {row.get('destination') or '-'}"
-        )
+        lines.append(f"{str(row.get('kind', '')).upper():10} {row.get('state', ''):12} {row.get('source') or '-'} -> {row.get('destination') or '-'}")
     return "\n".join(lines) + "\n"
 
 
@@ -135,20 +121,11 @@ def _csv(rows: list[Any]) -> str:
     return buffer.getvalue()
 
 
-def _markdown(
-    title: str, rows: list[Any], conflicts: list[dict[str, str]], warnings: list[str]
-) -> str:
+def _markdown(title: str, rows: list[Any], conflicts: list[dict[str, str]], warnings: list[str]) -> str:
     lines = [f"# {title}", "", "| Id | Kind | Source | Destination |", "| --- | --- | --- | --- |"]
     for row in rows:
         data = row.to_dict() if hasattr(row, "to_dict") else row
-        lines.append(
-            "| {id} | {kind} | {source} | {dest} |".format(
-                id=_cell(data.get("id")),
-                kind=_cell(data.get("kind")),
-                source=_cell(data.get("source")),
-                dest=_cell(data.get("destination")),
-            )
-        )
+        lines.append("| {id} | {kind} | {source} | {dest} |".format(id=_cell(data.get("id")), kind=_cell(data.get("kind")), source=_cell(data.get("source")), dest=_cell(data.get("destination"))))
     if conflicts:
         lines.extend(["", "## Conflicts", ""])
         lines.extend(f"- {item['message']}" for item in conflicts)

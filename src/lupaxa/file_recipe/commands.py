@@ -10,48 +10,15 @@ from pathlib import Path
 from typing import Any, TextIO, cast
 
 from lupaxa.file_recipe.config import Settings, load_config_file, resolve_settings, user_config
-from lupaxa.file_recipe.engine import (
-    execute_plan,
-    list_journals,
-    load_journal,
-    recover_journal,
-    redo_journal,
-    undo_journal,
-)
+from lupaxa.file_recipe.engine import execute_plan, list_journals, load_journal, recover_journal, redo_journal, undo_journal
 from lupaxa.file_recipe.errors import RecipeError
 from lupaxa.file_recipe.models import OPERATION_CATALOGUE, Plan
 from lupaxa.file_recipe.planner import Request, build_plan
-from lupaxa.file_recipe.recipe import (
-    Recipe,
-    coerce_parameters,
-    list_recipes,
-    load_named,
-    recipe_from_text,
-)
+from lupaxa.file_recipe.recipe import Recipe, coerce_parameters, list_recipes, load_named, recipe_from_text
 from lupaxa.file_recipe.report import render_journal, render_plan
 from lupaxa.file_recipe.version import get_version
 
-COMMANDS = (
-    "init",
-    "create",
-    "list",
-    "show",
-    "validate",
-    "explain",
-    "preview",
-    "plan",
-    "run",
-    "history",
-    "status",
-    "undo",
-    "redo",
-    "recover",
-    "report",
-    "operations",
-    "variables",
-    "config",
-    "version",
-)
+COMMANDS = ("init", "create", "list", "show", "validate", "explain", "preview", "plan", "run", "history", "status", "undo", "redo", "recover", "report", "operations", "variables", "config", "version")
 
 
 def dispatch(args: argparse.Namespace, stdin: TextIO, stdout: TextIO) -> int:
@@ -88,10 +55,7 @@ def cmd_create(args: argparse.Namespace, stdin: TextIO, stdout: TextIO) -> int:
 def cmd_list(args: argparse.Namespace, stdin: TextIO, stdout: TextIO) -> int:
     """List available recipes."""
     del stdin
-    rows = [
-        {"name": name, "path": str(path), "tier": tier}
-        for name, path, tier in list_recipes(Path.cwd(), _settings(args).recipe_dir)
-    ]
+    rows = [{"name": name, "path": str(path), "tier": tier} for name, path, tier in list_recipes(Path.cwd(), _settings(args).recipe_dir)]
     if _fmt(args) == "json":
         _emit(stdout, args, {"schema_version": "1.0", "recipes": rows})
     else:
@@ -112,11 +76,7 @@ def cmd_validate(args: argparse.Namespace, stdin: TextIO, stdout: TextIO) -> int
     """Validate a recipe without touching files."""
     del stdin
     recipe = _load(args)
-    _emit(
-        stdout,
-        args,
-        {"schema_version": "1.0", "name": recipe.name, "valid": True, "warnings": recipe.warnings},
-    )
+    _emit(stdout, args, {"schema_version": "1.0", "name": recipe.name, "valid": True, "warnings": recipe.warnings})
     return 0
 
 
@@ -190,11 +150,7 @@ def cmd_status(args: argparse.Namespace, stdin: TextIO, stdout: TextIO) -> int:
 def cmd_undo(args: argparse.Namespace, stdin: TextIO, stdout: TextIO) -> int:
     """Undo a journal."""
     del stdin
-    print(
-        render_journal(undo_journal(_journal(args), dry_run=args.dry_run), _fmt(args)),
-        file=stdout,
-        end="",
-    )
+    print(render_journal(undo_journal(_journal(args), dry_run=args.dry_run), _fmt(args)), file=stdout, end="")
     return 0
 
 
@@ -286,17 +242,11 @@ def _show_plan(args: argparse.Namespace, stdin: TextIO, stdout: TextIO, *, write
         text = "\n".join(plan.warnings)
         text = f"{text}\n" if text else ""
     elif args.detail == "summary" and fmt == "text":
-        text = (
-            f"Recipe: {plan.recipe_name}\n"
-            f"Operations: {plan.estimates.get('operations', 0)}\n"
-            f"Conflicts: {len(plan.conflicts)}\n"
-        )
+        text = f"Recipe: {plan.recipe_name}\nOperations: {plan.estimates.get('operations', 0)}\nConflicts: {len(plan.conflicts)}\n"
     else:
         text = render_plan(plan, fmt, colour=_colour(args))
     if write and args.plan:
-        Path(args.plan).write_text(
-            json.dumps(plan.to_dict(), indent=2, sort_keys=True), encoding="utf-8"
-        )
+        Path(args.plan).write_text(json.dumps(plan.to_dict(), indent=2, sort_keys=True), encoding="utf-8")
     if not args.quiet:
         print(text, file=stdout, end="")
     return 3 if plan.conflicts else 0

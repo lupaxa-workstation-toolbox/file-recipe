@@ -11,14 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from lupaxa.file_recipe.errors import (
-    ConflictError,
-    FileRecipeError,
-    PartialError,
-    RecipeError,
-    RecoveryError,
-    UndoError,
-)
+from lupaxa.file_recipe.errors import ConflictError, FileRecipeError, PartialError, RecipeError, RecoveryError, UndoError
 from lupaxa.file_recipe.models import JSON_SCHEMA, Operation, Plan
 from lupaxa.file_recipe.mutate import (
     apply_row,
@@ -186,9 +179,7 @@ def load_journal(path: Path) -> dict[str, Any]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise RecoveryError(
-            f"journal is truncated or invalid and was not repaired: {path}"
-        ) from exc
+        raise RecoveryError(f"journal is truncated or invalid and was not repaired: {path}") from exc
     if not isinstance(data, dict) or data.get("schema_version") != JSON_SCHEMA:
         raise RecoveryError(f"journal schema is unsupported and was not repaired: {path}")
     if "operations" not in data or "id" not in data:
@@ -225,12 +216,7 @@ def _resume(journal: dict[str, Any]) -> dict[str, Any]:
     return resumed
 
 
-def _hash_batch(
-    records: list[dict[str, Any]],
-    index: int,
-    workers: int,
-    journal: dict[str, Any],
-) -> int:
+def _hash_batch(records: list[dict[str, Any]], index: int, workers: int, journal: dict[str, Any]) -> int:
     if workers < 2 or records[index]["kind"] != "hash":
         return 0
     batch: list[dict[str, Any]] = []

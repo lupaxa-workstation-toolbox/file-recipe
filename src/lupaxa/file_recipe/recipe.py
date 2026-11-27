@@ -128,12 +128,7 @@ def recipe_from_text(text: str, path: Path | None = None, *, strict: bool = Fals
     _check_table(metadata, METADATA_KEYS, "metadata", warnings, strict)
     if "name" not in metadata or not str(metadata["name"]).strip():
         raise RecipeError("metadata.name is required")
-    for section, allowed in (
-        ("input", INPUT_KEYS),
-        ("output", OUTPUT_KEYS),
-        ("settings", SETTINGS_KEYS),
-        ("limits", LIMIT_KEYS),
-    ):
+    for section, allowed in (("input", INPUT_KEYS), ("output", OUTPUT_KEYS), ("settings", SETTINGS_KEYS), ("limits", LIMIT_KEYS)):
         table = data.get(section) or {}
         if not isinstance(table, dict):
             raise RecipeError(f"{section} must be a table")
@@ -144,24 +139,10 @@ def recipe_from_text(text: str, path: Path | None = None, *, strict: bool = Fals
     _validate_chain(data.get("recipes"))
     _validate_choices(data)
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
-    return Recipe(
-        version=RECIPE_VERSION,
-        metadata=dict(metadata),
-        body=data,
-        path=path,
-        digest=digest,
-        source=text,
-        warnings=warnings,
-    )
+    return Recipe(version=RECIPE_VERSION, metadata=dict(metadata), body=data, path=path, digest=digest, source=text, warnings=warnings)
 
 
-def _check_table(
-    data: dict[str, Any],
-    allowed: frozenset[str],
-    where: str,
-    warnings: list[str],
-    strict: bool,
-) -> None:
+def _check_table(data: dict[str, Any], allowed: frozenset[str], where: str, warnings: list[str], strict: bool) -> None:
     for key in sorted(set(data) - allowed):
         message = f"unknown setting {where}.{key}"
         if strict:
@@ -245,11 +226,7 @@ def _validate_action(action: object, rule: str) -> None:
         raise RecipeError("ownership and extended attributes are not supported")
     if kind == "text" and "encoding" not in action:
         raise RecipeError(f"rule {rule} text action needs an explicit encoding")
-    if (
-        kind == "delete"
-        and action.get("permanent")
-        and not isinstance(action.get("permanent"), bool)
-    ):
+    if kind == "delete" and action.get("permanent") and not isinstance(action.get("permanent"), bool):
         raise RecipeError(f"rule {rule} permanent must be a boolean")
 
 
@@ -288,9 +265,7 @@ def _validate_choices(data: dict[str, Any]) -> None:
         raise RecipeError("recipe needs rules or a recipe chain")
     if output.get("collision") == "overwrite" and not settings.get("allow_destructive"):
         raise RecipeError("overwrite requires settings.allow_destructive")
-    _reject_unauthorised_destructive(
-        data.get("rules") or {}, bool(settings.get("allow_destructive"))
-    )
+    _reject_unauthorised_destructive(data.get("rules") or {}, bool(settings.get("allow_destructive")))
 
 
 def _reject_unauthorised_destructive(rules: dict[str, Any], allowed: bool) -> None:
@@ -303,9 +278,7 @@ def _reject_unauthorised_destructive(rules: dict[str, Any], allowed: bool) -> No
             permanent = action.get("type") == "delete" and action.get("permanent") is True
             dedupe_delete = action.get("type") == "dedupe" and action.get("then") == "delete"
             if (permanent or dedupe_delete) and not allowed:
-                raise RecipeError(
-                    f"rule {item.get('name')} permanent delete requires settings.allow_destructive"
-                )
+                raise RecipeError(f"rule {item.get('name')} permanent delete requires settings.allow_destructive")
 
 
 def _offset(value: str) -> bool:
@@ -384,10 +357,7 @@ def _coerce_parameter(spec: dict[str, Any], raw: object) -> object:
         value = str(raw)
         validate_variable_value(name, value)
     elif kind == "list":
-        if isinstance(raw, list):
-            value = [str(item) for item in raw]
-        else:
-            value = [part.strip() for part in str(raw).split(",") if part.strip()]
+        value = [str(item) for item in raw] if isinstance(raw, list) else [part.strip() for part in str(raw).split(",") if part.strip()]
     else:
         raise RecipeError(f"parameter {name} has unsupported type {kind!r}")
     return value
@@ -396,11 +366,7 @@ def _coerce_parameter(spec: dict[str, Any], raw: object) -> object:
 def _check_constraints(spec: dict[str, Any], value: object) -> None:
     name = str(spec["name"])
     allowed = spec.get("allowed")
-    if (
-        allowed is not None
-        and value not in allowed
-        and str(value) not in [str(item) for item in allowed]
-    ):
+    if allowed is not None and value not in allowed and str(value) not in [str(item) for item in allowed]:
         raise RecipeError(f"parameter {name} must be one of {allowed}")
     if "min" in spec and isinstance(value, int) and value < int(spec["min"]):
         raise RecipeError(f"parameter {name} is below {spec['min']}")

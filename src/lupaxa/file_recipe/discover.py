@@ -42,18 +42,7 @@ def discover(
             info = _info(path, path.parent.absolute(), follow_symlinks)
             if info is None:
                 raise FilesystemError(f"path not found: {path}")
-            _consider(
-                info,
-                found,
-                includes,
-                excludes,
-                excluded,
-                include_hidden,
-                include_directories,
-                same_filesystem,
-                info.root,
-                warnings,
-            )
+            _consider(info, found, includes, excludes, excluded, include_hidden, include_directories, same_filesystem, info.root, warnings)
             total += info.size
             _limits(found, total, max_files, max_total_bytes)
         return _sort(found, order), warnings
@@ -125,19 +114,7 @@ def _walk(
         if is_link and not follow_symlinks:
             info = _info(entry, root, False)
             if info is not None:
-                _consider(
-                    info,
-                    found,
-                    includes,
-                    excludes,
-                    excluded,
-                    include_hidden,
-                    include_directories,
-                    same_filesystem,
-                    str(root),
-                    warnings,
-                    root_device,
-                )
+                _consider(info, found, includes, excludes, excluded, include_hidden, include_directories, same_filesystem, str(root), warnings, root_device)
             continue
         if is_link and follow_symlinks:
             try:
@@ -157,19 +134,7 @@ def _walk(
         info = _info(entry, root, follow_symlinks)
         if info is None:
             continue
-        added = _consider(
-            info,
-            found,
-            includes,
-            excludes,
-            excluded,
-            include_hidden,
-            include_directories,
-            same_filesystem,
-            str(root),
-            warnings,
-            root_device,
-        )
+        added = _consider(info, found, includes, excludes, excluded, include_hidden, include_directories, same_filesystem, str(root), warnings, root_device)
         if added:
             total_box[0] += info.size
             _limits(found, total_box[0], max_files, max_total_bytes)

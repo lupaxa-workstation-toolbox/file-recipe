@@ -11,15 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from lupaxa.file_recipe.errors import (
-    FileRecipeError,
-    FilesystemError,
-    RecipeError,
-    RecoveryError,
-    StalePlanError,
-    UndoError,
-    VerificationError,
-)
+from lupaxa.file_recipe.errors import FileRecipeError, FilesystemError, RecipeError, RecoveryError, StalePlanError, UndoError, VerificationError
 from lupaxa.file_recipe.models import JSON_SCHEMA, Operation, Plan
 
 
@@ -149,9 +141,7 @@ def undo_row(row: dict[str, Any]) -> None:
 
 def rollback(records: list[dict[str, Any]], journal: dict[str, Any]) -> None:
     """Undo completed reversible operations after a failed run."""
-    completed = [
-        row for row in records if row.get("state") == "completed" and row.get("reversible", True)
-    ]
+    completed = [row for row in records if row.get("state") == "completed" and row.get("reversible", True)]
     for row in reversed(completed):
         try:
             undo_row(row)
@@ -190,19 +180,11 @@ def assert_source_fresh(op: Operation) -> None:
     if op.source_origin == "planned":
         return
     snapshot = op.snapshot or {}
-    if (
-        "size" in snapshot
-        and not snapshot.get("is_symlink")
-        and int(stat.st_size) != int(snapshot["size"])
-    ):
+    if "size" in snapshot and not snapshot.get("is_symlink") and int(stat.st_size) != int(snapshot["size"]):
         raise StalePlanError(f"source changed size: {op.source}")
     if "mtime_ns" in snapshot and int(stat.st_mtime_ns) != int(snapshot["mtime_ns"]):
         raise StalePlanError(f"source changed mtime: {op.source}")
-    if (
-        snapshot.get("sha256")
-        and not snapshot.get("is_symlink")
-        and digest(path, "sha256") != snapshot["sha256"]
-    ):
+    if snapshot.get("sha256") and not snapshot.get("is_symlink") and digest(path, "sha256") != snapshot["sha256"]:
         raise StalePlanError(f"source content changed: {op.source}")
 
 
@@ -308,13 +290,7 @@ def _mkdir(row: dict[str, Any]) -> None:
     row["after"] = {"is_dir": True}
 
 
-def _transfer(
-    row: dict[str, Any],
-    journal: dict[str, Any],
-    plan: Plan,
-    *,
-    delete_source: bool,
-) -> None:
+def _transfer(row: dict[str, Any], journal: dict[str, Any], plan: Plan, *, delete_source: bool) -> None:
     source = Path(str(row["source"]))
     dest = Path(str(row["destination"]))
     dest.parent.mkdir(parents=True, exist_ok=True)

@@ -27,9 +27,7 @@ def validate_variable_value(name: str, value: object) -> None:
     text = value if isinstance(value, str) else str(value)
     if len(text) > _MAX_VALUE:
         raise RecipeError(f"variable {name} exceeds {_MAX_VALUE} characters")
-    if isinstance(value, str) and (
-        "\x00" in value or ".." in PurePosixPath(value.replace("\\", "/")).parts
-    ):
+    if isinstance(value, str) and ("\x00" in value or ".." in PurePosixPath(value.replace("\\", "/")).parts):
         raise RecipeError(f"variable {name} contains an unsafe path")
 
 

@@ -8,13 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from lupaxa.file_recipe.errors import RecipeError
-from lupaxa.file_recipe.paths import (
-    config_path,
-    default_journal_dir,
-    default_quarantine_dir,
-    default_temp_dir,
-    default_user_recipe_dir,
-)
+from lupaxa.file_recipe.paths import config_path, default_journal_dir, default_quarantine_dir, default_temp_dir, default_user_recipe_dir
 
 CONFIG_KEYS = frozenset(
     {
@@ -64,24 +58,14 @@ def load_config_file(path: Path) -> dict[str, Any]:
     return data
 
 
-def _pick(
-    name: str,
-    layers: list[tuple[str, dict[str, Any]]],
-    default: object,
-) -> tuple[object, str]:
+def _pick(name: str, layers: list[tuple[str, dict[str, Any]]], default: object) -> tuple[object, str]:
     for source, data in layers:
         if name in data and data[name] is not None:
             return data[name], source
     return default, "default"
 
 
-def resolve_settings(
-    *,
-    cli: dict[str, Any] | None = None,
-    config_file: dict[str, Any] | None = None,
-    recipe: dict[str, Any] | None = None,
-    user: dict[str, Any] | None = None,
-) -> Settings:
+def resolve_settings(*, cli: dict[str, Any] | None = None, config_file: dict[str, Any] | None = None, recipe: dict[str, Any] | None = None, user: dict[str, Any] | None = None) -> Settings:
     """Apply CLI, ``--config``, recipe, user config, then built-in defaults.
 
     ``allow_destructive`` is not a config key. Only the recipe or the CLI can

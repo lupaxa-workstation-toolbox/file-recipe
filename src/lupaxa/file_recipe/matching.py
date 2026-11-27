@@ -83,54 +83,17 @@ def regex_match(text: str, pattern: str, sensitive: bool) -> bool:
     return re.search(pattern, text, flags) is not None
 
 
-def condition_match(
-    info: FileInfo,
-    node: dict[str, Any] | None,
-    *,
-    scan_limit: int,
-    hash_algorithm: str,
-    hash_file: Callable[[str, str], str],
-) -> bool:
+def condition_match(info: FileInfo, node: dict[str, Any] | None, *, scan_limit: int, hash_algorithm: str, hash_file: Callable[[str, str], str]) -> bool:
     """Evaluate an all/any/not group or a single predicate table."""
     if not node:
         return True
     if "all" in node:
-        return all(
-            condition_match(
-                info,
-                child,
-                scan_limit=scan_limit,
-                hash_algorithm=hash_algorithm,
-                hash_file=hash_file,
-            )
-            for child in node["all"]
-        )
+        return all(condition_match(info, child, scan_limit=scan_limit, hash_algorithm=hash_algorithm, hash_file=hash_file) for child in node["all"])
     if "any" in node:
-        return any(
-            condition_match(
-                info,
-                child,
-                scan_limit=scan_limit,
-                hash_algorithm=hash_algorithm,
-                hash_file=hash_file,
-            )
-            for child in node["any"]
-        )
+        return any(condition_match(info, child, scan_limit=scan_limit, hash_algorithm=hash_algorithm, hash_file=hash_file) for child in node["any"])
     if "not" in node:
-        return not condition_match(
-            info,
-            node["not"],
-            scan_limit=scan_limit,
-            hash_algorithm=hash_algorithm,
-            hash_file=hash_file,
-        )
-    return _predicates(
-        info,
-        node,
-        scan_limit=scan_limit,
-        hash_algorithm=hash_algorithm,
-        hash_file=hash_file,
-    )
+        return not condition_match(info, node["not"], scan_limit=scan_limit, hash_algorithm=hash_algorithm, hash_file=hash_file)
+    return _predicates(info, node, scan_limit=scan_limit, hash_algorithm=hash_algorithm, hash_file=hash_file)
 
 
 def rule_shorthand(rule: dict[str, Any]) -> dict[str, Any]:
@@ -139,14 +102,7 @@ def rule_shorthand(rule: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in rule.items() if key in PREDICATE_KEYS - skipped}
 
 
-def _predicates(
-    info: FileInfo,
-    node: dict[str, Any],
-    *,
-    scan_limit: int,
-    hash_algorithm: str,
-    hash_file: Callable[[str, str], str],
-) -> bool:
+def _predicates(info: FileInfo, node: dict[str, Any], *, scan_limit: int, hash_algorithm: str, hash_file: Callable[[str, str], str]) -> bool:
     checks: list[bool] = []
     target = info.relative if node.get("full_path") else Path(info.path).name
     sensitive = bool(node.get("case_sensitive", True))
@@ -162,11 +118,7 @@ def _predicates(
             checks.append(target.casefold() == expected.casefold())
     if "type" in node:
         kind = str(node["type"])
-        checks.append(
-            (kind == "file" and info.is_file)
-            or (kind == "dir" and info.is_dir)
-            or (kind == "symlink" and info.is_symlink)
-        )
+        checks.append((kind == "file" and info.is_file) or (kind == "dir" and info.is_dir) or (kind == "symlink" and info.is_symlink))
     if "size_min" in node:
         checks.append(info.size >= int(node["size_min"]))
     if "size_max" in node:
@@ -193,28 +145,13 @@ def _predicates(
         checks.append(info.uid == int(node["owner"]))
     content_keys = {"contains", "not_contains", "content_regex", "hash", "mime", "binary"}
     if content_keys & set(node):
-        checks.append(
-            _content(
-                info,
-                node,
-                scan_limit=scan_limit,
-                hash_algorithm=hash_algorithm,
-                hash_file=hash_file,
-            )
-        )
+        checks.append(_content(info, node, scan_limit=scan_limit, hash_algorithm=hash_algorithm, hash_file=hash_file))
     if not checks and not (PREDICATE_KEYS & set(node)):
         return True
     return all(checks)
 
 
-def _content(
-    info: FileInfo,
-    node: dict[str, Any],
-    *,
-    scan_limit: int,
-    hash_algorithm: str,
-    hash_file: Callable[[str, str], str],
-) -> bool:
+def _content(info: FileInfo, node: dict[str, Any], *, scan_limit: int, hash_algorithm: str, hash_file: Callable[[str, str], str]) -> bool:
     if not info.is_file or info.origin == "planned":
         return False
     needs_text = any(key in node for key in ("contains", "not_contains", "content_regex", "binary"))
@@ -228,11 +165,7 @@ def _content(
     binary = b"\0" in data[:8192]
     if "binary" in node and binary is not bool(node["binary"]):
         return False
-    if (
-        binary
-        and not node.get("binary")
-        and any(key in node for key in ("contains", "not_contains", "content_regex"))
-    ):
+    if binary and not node.get("binary") and any(key in node for key in ("contains", "not_contains", "content_regex")):
         return False
     text = data.decode("utf-8", errors="replace")
     if "contains" in node and str(node["contains"]) not in text:

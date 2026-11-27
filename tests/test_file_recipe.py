@@ -15,30 +15,14 @@ from lupaxa.file_recipe.recipe import Recipe, builtin_dir, recipe_from_text
 from lupaxa.file_recipe.report import render_plan
 from lupaxa.file_recipe.template import render
 
-EXAMPLES = (
-    "downloads",
-    "photos",
-    "documents",
-    "temp-cleanup",
-    "duplicates",
-    "archive-prep",
-    "rename-and-move",
-    "safe-text-replace",
-    "chained",
-)
+EXAMPLES = ("downloads", "photos", "documents", "temp-cleanup", "duplicates", "archive-prep", "rename-and-move", "safe-text-replace", "chained")
 
 
 def _request(tmp_path: Path) -> tuple[Path, Request]:
     work = tmp_path / "work"
     work.mkdir()
     data = tmp_path / "data"
-    return work, Request(
-        cwd=work,
-        journal_dir=data / "journals",
-        quarantine_dir=data / "quarantine",
-        temp_dir=data / "tmp",
-        user_recipe_dir=data / "recipes",
-    )
+    return work, Request(cwd=work, journal_dir=data / "journals", quarantine_dir=data / "quarantine", temp_dir=data / "tmp", user_recipe_dir=data / "recipes")
 
 
 def _recipe(text: str, work: Path) -> Recipe:
@@ -335,9 +319,7 @@ algorithm = "sha256"
         build_plan(recipe, request)
 
 
-def test_cli_help_and_run(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_cli_help_and_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     work, _request_unused = _request(tmp_path)
     del _request_unused
     monkeypatch.chdir(work)
@@ -365,18 +347,7 @@ destination = "{output}/{filename}"
         encoding="utf-8",
     )
     assert main(["version"]) == 0
-    for command in (
-        "init",
-        "list",
-        "validate",
-        "explain",
-        "preview",
-        "plan",
-        "run",
-        "history",
-        "operations",
-        "config",
-    ):
+    for command in ("init", "list", "validate", "explain", "preview", "plan", "run", "history", "operations", "config"):
         assert main([command, "--help"]) == 0
     assert main(["--help"]) == 0
     assert main(["preview", "--recipe", str(recipe), "--json"]) == 0

@@ -145,21 +145,12 @@ class _Planner:
                 self.shadow.apply(op, self.lookup)
         saved = dict(self.request.variables)
         for item in recipe.body.get("recipes") or []:
-            child = load_named(
-                str(item["name"]),
-                self.request.cwd,
-                self.request.user_recipe_dir,
-                strict=self.strict(recipe),
-            )
+            child = load_named(str(item["name"]), self.request.cwd, self.request.user_recipe_dir, strict=self.strict(recipe))
             overrides = dict(item.get("variables") or {})
             if item.get("inherit_variables"):
                 declared = set(child.body.get("variables") or {})
                 declared.update(str(param["name"]) for param in child.body.get("parameters") or [])
-                shared = {
-                    key: value
-                    for key, value in coerce_parameters(recipe, saved).items()
-                    if key in declared
-                }
+                shared = {key: value for key, value in coerce_parameters(recipe, saved).items() if key in declared}
                 overrides = {**shared, **overrides}
             self.request.variables = {**saved, **overrides}
             self.plan_recipe(child, [*stack, recipe.name], depth + 1)
@@ -251,14 +242,7 @@ class _Planner:
                 current = replace(current, path=op.destination, origin="planned")
                 self.lookup[current.path] = current
 
-    def _operation(
-        self,
-        recipe: Recipe,
-        info: FileInfo,
-        rule: dict[str, Any],
-        action: dict[str, Any],
-        counter: int,
-    ) -> Operation:
+    def _operation(self, recipe: Recipe, info: FileInfo, rule: dict[str, Any], action: dict[str, Any], counter: int) -> Operation:
         kind = str(action["type"])
         ctx = self._context(recipe, info, str(rule["name"]), counter, action)
         allow_absolute = bool((recipe.body.get("settings") or {}).get("allow_absolute", False))
@@ -270,20 +254,14 @@ class _Planner:
         elif kind in {"move", "copy"}:
             if "destination" not in action:
                 raise RecipeError(f"rule {rule['name']} {kind} needs a destination")
-            destination = self._abs(
-                render(str(action["destination"]), ctx, allow_absolute=allow_absolute)
-            )
+            destination = self._abs(render(str(action["destination"]), ctx, allow_absolute=allow_absolute))
         elif kind == "mkdir":
             source = None
-            destination = self._abs(
-                render(str(action.get("path", "")), ctx, allow_absolute=allow_absolute)
-            )
+            destination = self._abs(render(str(action.get("path", "")), ctx, allow_absolute=allow_absolute))
         elif kind in {"delete", "quarantine"}:
             permanent = bool(action.get("permanent", False))
             if permanent and not self.destructive(recipe):
-                raise RecipeError(
-                    f"rule {rule['name']} permanent delete requires settings.allow_destructive"
-                )
+                raise RecipeError(f"rule {rule['name']} permanent delete requires settings.allow_destructive")
             payload = {"permanent": permanent, "quarantine_relative": _quarantine_relative(info)}
         elif kind == "text":
             self._guard(info, recipe)
@@ -316,12 +294,7 @@ class _Planner:
         self._path_limit(recipe, destination)
         skipped = False
         reason = ""
-        if (
-            source
-            and destination
-            and _same(source, destination)
-            and kind in {"move", "rename", "copy"}
-        ):
+        if source and destination and _same(source, destination) and kind in {"move", "rename", "copy"}:
             skipped = True
             reason = "source and destination are the same"
         undo = bool((recipe.body.get("settings") or {}).get("undo", True))
@@ -342,16 +315,12 @@ class _Planner:
         )
 
     def _dedupe(self, recipe: Recipe, rule: dict[str, Any], group: list[FileInfo]) -> None:
-        action = rule.get("action") or next(
-            step for step in rule.get("steps") or [] if step.get("type") == "dedupe"
-        )
+        action = rule.get("action") or next(step for step in rule.get("steps") or [] if step.get("type") == "dedupe")
         algorithm = str(action.get("hash") or self._hash_name(recipe))
         keep = str(action.get("keep", "first"))
         then = str(action.get("then", "report"))
         if then == "delete" and not self.destructive(recipe):
-            raise RecipeError(
-                f"rule {rule['name']} permanent delete requires settings.allow_destructive"
-            )
+            raise RecipeError(f"rule {rule['name']} permanent delete requires settings.allow_destructive")
         buckets: dict[str, list[FileInfo]] = {}
         for info in group:
             self._guard(info, recipe)
@@ -368,16 +337,8 @@ class _Planner:
                 if then == "move":
                     ctx = self._context(recipe, info, str(rule["name"]), 0, action)
                     ctx["hash"] = digest
-                    destination = self._abs(
-                        render(
-                            str(action.get("destination", "{output}/duplicates/{filename}")),
-                            ctx,
-                            allow_absolute=False,
-                        )
-                    )
-                    self.ops.append(
-                        self._simple(recipe, rule, info, "move", destination, {"hash": digest})
-                    )
+                    destination = self._abs(render(str(action.get("destination", "{output}/duplicates/{filename}")), ctx, allow_absolute=False))
+                    self.ops.append(self._simple(recipe, rule, info, "move", destination, {"hash": digest}))
                     continue
                 permanent = then == "delete"
                 self.ops.append(
@@ -395,15 +356,7 @@ class _Planner:
                     )
                 )
 
-    def _report(
-        self,
-        recipe: Recipe,
-        rule: dict[str, Any],
-        info: FileInfo,
-        digest: str,
-        algorithm: str,
-        kept: bool,
-    ) -> Operation:
+    def _report(self, recipe: Recipe, rule: dict[str, Any], info: FileInfo, digest: str, algorithm: str, kept: bool) -> Operation:
         return Operation(
             id=self._next(),
             kind="report",
@@ -416,15 +369,7 @@ class _Planner:
             snapshot=info.snapshot(),
         )
 
-    def _simple(
-        self,
-        recipe: Recipe,
-        rule: dict[str, Any],
-        info: FileInfo,
-        kind: str,
-        destination: str | None,
-        payload: dict[str, Any],
-    ) -> Operation:
+    def _simple(self, recipe: Recipe, rule: dict[str, Any], info: FileInfo, kind: str, destination: str | None, payload: dict[str, Any]) -> Operation:
         undo = bool((recipe.body.get("settings") or {}).get("undo", True))
         return Operation(
             id=self._next(),
@@ -459,9 +404,7 @@ class _Planner:
                 "metadata",
             }:
                 if op.source in claimed:
-                    self._conflict(
-                        "removed-earlier", f"{op.source} is already changed by another operation"
-                    )
+                    self._conflict("removed-earlier", f"{op.source} is already changed by another operation")
                     op.skipped = True
                     op.skip_reason = "source was already claimed"
                     continue
@@ -491,13 +434,7 @@ class _Planner:
             pass
         self.ops.extend(extras)
 
-    def _policy(
-        self,
-        op: Operation,
-        occupied: dict[str, str],
-        existing: str,
-        extras: list[Operation],
-    ) -> None:
+    def _policy(self, op: Operation, occupied: dict[str, str], existing: str, extras: list[Operation]) -> None:
         policy = self.collision(op.recipe)
         dest = Path(op.destination or "")
         key = _norm(str(dest))
@@ -512,19 +449,12 @@ class _Planner:
             return
         if policy == "overwrite" and existing == "file" and key not in occupied:
             if not self.destructive(self.loaded[op.recipe]):
-                self._conflict(
-                    "overwrite", f"overwrite of {op.destination} requires allow_destructive"
-                )
+                self._conflict("overwrite", f"overwrite of {op.destination} requires allow_destructive")
                 return
             op.payload["overwrite"] = True
             occupied[key] = op.destination or ""
             return
-        if (
-            policy == "quarantine-existing"
-            and existing == "file"
-            and key not in occupied
-            and dest.is_file()
-        ):
+        if policy == "quarantine-existing" and existing == "file" and key not in occupied and dest.is_file():
             stat = dest.stat()
             prep = Operation(
                 id=self._next(),
@@ -571,11 +501,7 @@ class _Planner:
     def parents(self) -> None:
         """Plan directories that destinations need. Nothing is created here."""
         extras: list[Operation] = []
-        known = {
-            op.destination: op.id
-            for op in self.ops
-            if op.kind == "mkdir" and op.destination and not op.skipped
-        }
+        known = {op.destination: op.id for op in self.ops if op.kind == "mkdir" and op.destination and not op.skipped}
         for op in list(self.ops):
             if op.skipped or not op.destination or op.kind not in {"move", "copy", "rename"}:
                 continue
@@ -612,24 +538,11 @@ class _Planner:
 
     def order(self) -> None:
         """Run operations that vacate a path before another write uses it."""
-        by_source = {
-            op.source: op.id
-            for op in self.ops
-            if op.source and op.kind in {"move", "rename"} and not op.skipped
-        }
-        by_dest = {
-            op.destination: op.id
-            for op in self.ops
-            if op.destination and op.kind in {"move", "rename", "copy", "mkdir"} and not op.skipped
-        }
+        by_source = {op.source: op.id for op in self.ops if op.source and op.kind in {"move", "rename"} and not op.skipped}
+        by_dest = {op.destination: op.id for op in self.ops if op.destination and op.kind in {"move", "rename", "copy", "mkdir"} and not op.skipped}
         graph: dict[str, set[str]] = {}
         for op in self.ops:
-            if (
-                op.skipped
-                or op.kind not in {"move", "rename"}
-                or not op.source
-                or not op.destination
-            ):
+            if op.skipped or op.kind not in {"move", "rename"} or not op.source or not op.destination:
                 continue
             graph.setdefault(op.source, set()).add(op.destination)
         if _has_cycle(graph):
@@ -701,28 +614,13 @@ class _Planner:
     def _match(self, info: FileInfo, rule: dict[str, Any], recipe: Recipe) -> bool:
         if not identity_match(info, rule):
             return False
-        return self._when(info, rule.get("when") or {}, recipe) and self._when(
-            info, rule_shorthand(rule), recipe
-        )
+        return self._when(info, rule.get("when") or {}, recipe) and self._when(info, rule_shorthand(rule), recipe)
 
     def _when(self, info: FileInfo, node: dict[str, Any], recipe: Recipe) -> bool:
         limits = recipe.body.get("limits") or {}
-        return condition_match(
-            info,
-            node,
-            scan_limit=int(limits.get("max_scan_bytes", _DEFAULT_SCAN) or _DEFAULT_SCAN),
-            hash_algorithm=self._hash_name(recipe),
-            hash_file=self.hash_file,
-        )
+        return condition_match(info, node, scan_limit=int(limits.get("max_scan_bytes", _DEFAULT_SCAN) or _DEFAULT_SCAN), hash_algorithm=self._hash_name(recipe), hash_file=self.hash_file)
 
-    def _context(
-        self,
-        recipe: Recipe,
-        info: FileInfo,
-        rule: str,
-        counter: int,
-        action: dict[str, Any],
-    ) -> dict[str, Any]:
+    def _context(self, recipe: Recipe, info: FileInfo, rule: str, counter: int, action: dict[str, Any]) -> dict[str, Any]:
         name = Path(info.path).name
         moment = _moment(info, recipe, self.request.now)
         values: dict[str, Any] = {
@@ -811,9 +709,7 @@ class _Planner:
     def workers(self, recipe: Recipe) -> int:
         """Return the worker cap. Values above the recipe limit are refused."""
         cap = int((recipe.body.get("limits") or {}).get("max_workers", 8) or 8)
-        chosen = self.request.workers or int(
-            (recipe.body.get("settings") or {}).get("workers", 1) or 1
-        )
+        chosen = self.request.workers or int((recipe.body.get("settings") or {}).get("workers", 1) or 1)
         if chosen < 1:
             raise RecipeError("workers must be at least 1")
         if chosen > cap:
@@ -867,12 +763,7 @@ def _is_dedupe(rule: dict[str, Any]) -> bool:
     return any(step.get("type") == "dedupe" for step in rule.get("steps") or [])
 
 
-def _rename_destination(
-    info: FileInfo,
-    action: dict[str, Any],
-    ctx: dict[str, Any],
-    allow_absolute: bool,
-) -> str:
+def _rename_destination(info: FileInfo, action: dict[str, Any], ctx: dict[str, Any], allow_absolute: bool) -> str:
     name = Path(info.path).name
     if action.get("regex"):
         pattern = str(action["regex"])
@@ -1019,18 +910,5 @@ def _inside(root: Path, path: Path) -> bool:
 
 def _dir_info(path: str) -> FileInfo:
     return FileInfo(
-        path=path,
-        relative=Path(path).name,
-        root="",
-        size=0,
-        mtime_ns=0,
-        ctime_ns=0,
-        atime_ns=0,
-        mode=0o40755,
-        uid=0,
-        nlink=1,
-        is_dir=True,
-        is_file=False,
-        is_symlink=False,
-        origin="planned",
+        path=path, relative=Path(path).name, root="", size=0, mtime_ns=0, ctime_ns=0, atime_ns=0, mode=0o40755, uid=0, nlink=1, is_dir=True, is_file=False, is_symlink=False, origin="planned"
     )
